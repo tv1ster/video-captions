@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "captions"
+version = "0.1.0"
+description = "Burn word-synced, highlighted captions into 9:16 videos from a known script."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    # faster-whisper 1.2 passes av.open(metadata_errors=...), which PyAV 19 removed
+    "av<19",
+    "faster-whisper>=1.1",
+    "num2words>=0.5.13",
+    "pillow>=10.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+captions = "captions.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+captions = ["fonts/*.ttf", "fonts/*.otf", "fonts/*.txt"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
