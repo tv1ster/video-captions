@@ -66,7 +66,7 @@ highlight_scale = 100           # spoken word size in percent, 100-200; above 10
 outline_width = 7.0             # black outline, 0-30
 word_spacing = 10.0             # extra space between words, 0-100
 case = "original"               # original, upper or lower
-position = 0.70                 # vertical center of the captions, as a fraction of frame height from the top
+position = 0.75                 # vertical center of the captions, as a fraction of frame height from the top
 max_words = 4                   # most words shown at once, 1-10
 safe_width = 0.70               # widest a line may get, as a fraction of frame width; longer chunks wrap to two lines
 ```

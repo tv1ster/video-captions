@@ -27,7 +27,7 @@ class Style:
     outline_width: float = 7.0
     word_spacing: float = 10.0
     case: str = "original"
-    position: float = 0.70
+    position: float = 0.75
     max_words: int = 4
     safe_width: float = 0.70
 

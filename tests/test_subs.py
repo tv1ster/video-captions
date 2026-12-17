@@ -69,7 +69,7 @@ def test_highlight_never_moves_any_word():
     for e in evs:
         positions.setdefault(e["text"], set()).add(e["pos"])
     # three 50-wide words with 10 (space) + 10 (word_spacing) between them: 190 wide, centred on x=540
-    assert positions == {"today": {(470.0, 1344.0)}, "we're": {(540.0, 1344.0)}, "going": {(610.0, 1344.0)}}
+    assert positions == {"today": {(470.0, 1440.0)}, "we're": {(540.0, 1440.0)}, "going": {(610.0, 1440.0)}}
 
 
 def test_scale_pop_only_when_configured():
@@ -91,7 +91,7 @@ def test_two_lines_and_case_transform():
     two = chunk(("one", 0.0, 0.2), ("two", 0.2, 0.4), ("three", 0.4, 0.6), lines=[1, 2], end=1.0)
     evs = events(build_ass([two], Style(case="upper"), 1080, char_measure))
     pos = {e["text"]: e["pos"] for e in evs}
-    assert pos == {"ONE": (540.0, 1298.0), "TWO": (505.0, 1390.0), "THREE": (565.0, 1390.0)}
+    assert pos == {"ONE": (540.0, 1394.0), "TWO": (505.0, 1486.0), "THREE": (565.0, 1486.0)}
 
 
 def test_braces_and_backslashes_cannot_inject_tags():

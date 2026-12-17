@@ -47,7 +47,7 @@ While a chunk is visible, the word currently being spoken SHALL be drawn in the 
 - **THEN** every word of the chunk stays at the same position, and only the highlighted word changes color and size
 
 ### Requirement: Fixed 9:16 layout
-Captions SHALL be laid out for a 9:16 frame, horizontally centered, with their vertical center at the configured position (default 70% of frame height from the top). The layout SHALL scale with the video's resolution so it looks the same at 720x1280 and 1080x1920.
+Captions SHALL be laid out for a 9:16 frame, horizontally centered, with their vertical center at the configured position (default 75% of frame height from the top). The layout SHALL scale with the video's resolution so it looks the same at 720x1280 and 1080x1920.
 
 #### Scenario: Different resolutions
 - **WHEN** the same script and style are rendered onto a 720x1280 video and a 1080x1920 video
