@@ -59,7 +59,7 @@ Every key is optional; missing keys keep their defaults. Sizes are in pixels of 
 
 ```toml
 # font = "fonts/MyFont-Bold.ttf"  # .ttf or .otf, relative to this file; default: bundled Montserrat ExtraBold
-font_size = 92                  # 10-400
+font_size = 110                 # 10-400
 base_color = "#FFFFFF"          # color of the other words
 highlight_color = "#FFE000"     # color of the spoken word
 highlight_scale = 100           # spoken word size in percent, 100-200; above 100 adds a pop that can overlap neighbors

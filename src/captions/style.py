@@ -20,7 +20,7 @@ class Style:
     """Caption look. Sizes are in units of a 1920-pixel-high frame."""
 
     font: str | None = None
-    font_size: int = 92
+    font_size: int = 110
     base_color: str = "#FFFFFF"
     highlight_color: str = "#FFE000"
     highlight_scale: int = 100

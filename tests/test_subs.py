@@ -49,7 +49,7 @@ def test_play_res_keeps_height_and_aspect():
 def test_header_and_style_line():
     ass = build_ass([TODAY], Style(), 1080, char_measure)
     assert "PlayResX: 1080\nPlayResY: 1920\nWrapStyle: 2" in ass
-    assert "Style: Caption,Montserrat ExtraBold,92,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000," in ass
+    assert "Style: Caption,Montserrat ExtraBold,110,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000," in ass
     assert ",1,7,3,5,0,0,0,1" in ass
 
 
@@ -91,7 +91,7 @@ def test_two_lines_and_case_transform():
     two = chunk(("one", 0.0, 0.2), ("two", 0.2, 0.4), ("three", 0.4, 0.6), lines=[1, 2], end=1.0)
     evs = events(build_ass([two], Style(case="upper"), 1080, char_measure))
     pos = {e["text"]: e["pos"] for e in evs}
-    assert pos == {"ONE": (540.0, 1394.0), "TWO": (505.0, 1486.0), "THREE": (565.0, 1486.0)}
+    assert pos == {"ONE": (540.0, 1385.0), "TWO": (505.0, 1495.0), "THREE": (565.0, 1495.0)}
 
 
 def test_braces_and_backslashes_cannot_inject_tags():
