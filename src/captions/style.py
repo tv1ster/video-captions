@@ -20,15 +20,16 @@ class Style:
     """Caption look. Sizes are in units of a 1920-pixel-high frame."""
 
     font: str | None = None
-    font_size: int = 84
+    font_size: int = 92
     base_color: str = "#FFFFFF"
     highlight_color: str = "#FFE000"
-    highlight_scale: int = 112
+    highlight_scale: int = 100
     outline_width: float = 7.0
+    word_spacing: float = 10.0
     case: str = "original"
     position: float = 0.70
     max_words: int = 4
-    safe_width: float = 0.85
+    safe_width: float = 0.70
 
     def font_path(self) -> Path:
         if self.font is None:
@@ -78,6 +79,8 @@ def _validate(key: str, value, base_dir: Path):
             return _number(key, value, 100, 200, True)
         case "outline_width":
             return _number(key, value, 0, 30, False)
+        case "word_spacing":
+            return _number(key, value, 0, 100, False)
         case "case":
             if value not in CASES:
                 raise StyleError(f"style key 'case' must be one of {', '.join(CASES)}, got {value!r}")

@@ -12,8 +12,9 @@ from conftest import needs_ffmpeg
 def generated_ass(info, style):
     words = [Word(w, 0.2 + 0.35 * i, 0.5 + 0.35 * i) for i, w in enumerate("Hello there, this is a test.".split())]
     px, _ = play_res(info.width, info.height)
-    chunks = chunk_words(words, style, TextMeasure(style), style.safe_width * px, info.duration)
-    return build_ass(chunks, style, px)
+    measure = TextMeasure(style)
+    chunks = chunk_words(words, style, measure, style.safe_width * px, info.duration)
+    return build_ass(chunks, style, px, measure)
 
 
 @needs_ffmpeg

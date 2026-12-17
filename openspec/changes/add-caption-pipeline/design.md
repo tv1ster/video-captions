@@ -34,7 +34,7 @@ The repository is empty. The target machine is Windows with Python 3.13 and `ffm
                    chunk(words, style, measure)   -- Pillow measures with bundled font
                           |
                           v
-                   write .ass (PlayRes from video aspect)
+                   write .ass (PlayRes from video aspect, per-word positions)
                           |
                           v
  video.mp4 ------> ffmpeg -vf ass=subs.ass:fontsdir=fonts  -c:a copy --> out.mp4
@@ -60,7 +60,7 @@ tests/
 ## Decisions
 
 ### Recognition: faster-whisper `medium.en`, decoding the video directly
-`faster-whisper` decodes any container through its bundled PyAV, so no separate audio-extraction step or temp WAV is needed. Settings: `language="en"`, `word_timestamps=True`, `vad_filter=True` (cuts silence and stops hallucinated words in pauses), `device="auto"`, and `compute_type="int8"` on CPU. The start of the script is passed as `initial_prompt` so recognition leans toward the script's vocabulary and names, which raises the match rate.
+`faster-whisper` decodes any container through its bundled PyAV, so no separate audio-extraction step or temp WAV is needed. Settings: `language="en"`, `word_timestamps=True`, `vad_filter=True` (cuts silence and stops hallucinated words in pauses), `device="auto"`, and `compute_type="int8"` on CPU. A glossary of the script's distinctive terms (capitalized runs that are not just a sentence's first word, mixed-case words like "CapCut", letter-digit words like "PS5") is passed as `initial_prompt` so recognition leans toward the script's names and spellings. The script text itself is never the prompt: a prompt containing the spoken text makes Whisper treat it as already transcribed and skip it (measured on a real clip: 9 of 64 words heard, 14% match, versus 95% with a glossary or no prompt).
 - Alternatives: `whisper-1` / Groq API (needs network and a key; rejected per discussion); WhisperX (true forced alignment, but adds torch and a wav2vec2 model, which is heavy on Windows, and character-level matching against the script gives most of the benefit).
 
 ### Alignment: character-level diff between normalized script and recognized text
@@ -80,8 +80,9 @@ Working on characters rather than words handles merges and splits ("cap cut" vs 
 - The default font is bundled (Montserrat ExtraBold, SIL Open Font License) and passed to libass through `fontsdir`, so output doesn't depend on installed system fonts. The same file is loaded with Pillow `ImageFont` to measure word widths, including the highlight scale for the widest case, when deciding chunk breaks. A custom font in the style file is a path to a `.ttf` or `.otf`, handled the same way.
 - Alternative: let libass wrap and guess widths from an average character width. Rejected because it can't guarantee the two-line rule.
 
-### Highlight: one ASS event per word inside a chunk
-For a chunk of N words there are N `Dialogue` events back to back. Event *i* runs from word *i*'s start to word *i+1*'s start (the last one runs to the chunk's end) and contains the whole chunk text, with word *i* wrapped in `{\c&H<highlight>&\fscx112\fscy112}` ... `{\r}`. A short `\t(0,80,...)` from 100% to the target scale gives the pop. Events never overlap, so only one chunk is ever visible. Line breaks chosen by the chunker are written as explicit `\N`, with `WrapStyle: 2` so libass doesn't re-wrap.
+### Highlight: every word placed on its own, highlight on a layer above
+Each word of a chunk is its own `Dialogue` event with `\an5\pos(x,y)` at the word's center, computed from the Pillow measurement: lines are centered on the caption position, one font size apart, and each word's x comes from the measured widths of the words before it plus one space and the style's extra `word_spacing` per gap (the same layout the chunker uses to fit lines). Word *i* is active from its start to word *i+1*'s start (the last one to the chunk's end). While active it is drawn on layer 1 at the same center with `\c&H<highlight>&` and, only when the style's highlight scale is above the default 100%, a short `\t(0,80,...)` from 100% to that scale for a pop; outside that span it is drawn on layer 0 in the base style. Scaling happens around the word's own center, so no other word moves. Chunk visibility rules are unchanged, so only one chunk is ever visible.
+- Alternative: one event per word containing the whole chunk line with the active word scaled inline. Rejected after real-clip testing: libass re-lays out the line when one word grows, so every other word jumps sideways at each highlight change.
 - Alternative: ASS karaoke tags (`\k`) can only sweep color, not scale, and give less control.
 
 ### Burn-in: ffmpeg run in a temp working directory
@@ -95,9 +96,10 @@ Keys map one to one onto `Style` fields. Colors are written as `#RRGGBB` in TOML
 
 ## Risks / Trade-offs
 
-- [Scaling the active word changes line width, so neighboring words shift slightly] → Width measurement uses the scaled width so lines never overflow; the small shift matches CapCut's own look. If it's distracting, set the highlight scale to 100% in the style file.
+- [A scaled active word grows into the space around it and overlapped neighbors on a real clip] → The default highlight is color only (scale 100%). A style file can still set a scale; width measurement then reserves the scaled width so lines never overflow the safe area, and `word_spacing` can be raised to keep the grown word clear of its neighbors.
+- [Word positions are computed for the generated text, so a hand edit in the kept subtitle file that changes a word's length can leave uneven spacing] → For more than a small fix, correct the script and re-run.
 - [Whisper timestamps can be early or late by tens of milliseconds, and VAD can clip word edges] → Acceptable for chunk-level display. The highlight stays on the last spoken word between words, so small errors don't cause flicker.
 - [CPU recognition with `medium.en` is slow on long videos] → Short-form clips are usually under 90 s. Model size is a `--model` option for speed when needed.
 - [First run downloads about 1.5 GB] → The CLI prints a message before the download; the Hugging Face cache handles reuse.
 - [Re-encoding the video loses some quality] → Burned-in captions require re-encoding; CRF 18 is visually lossless for typical uploads.
-- [`initial_prompt` can bias recognition toward script words that weren't actually spoken] → This only affects timing confidence, never the displayed text, and interpolation bounds the error to the neighbor gap.
+- [The glossary prompt can bias recognition toward script terms that weren't actually spoken] → It holds only names and odd spellings, never running text, so it cannot make Whisper skip speech; a wrong bias only affects timing confidence, never the displayed text, and interpolation bounds the error to the neighbor gap.

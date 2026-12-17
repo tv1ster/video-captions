@@ -8,8 +8,8 @@ Auto-captions are the only paid CapCut feature in use, and the spoken text is al
 
 - New local command-line tool that takes a video file and a script text file and produces a new video with burned-in captions.
 - Word timing comes from local speech recognition of the video's audio. The script's words are aligned to the recognized words, so the captions show the script's exact text while following the speaker's timing.
-- Captions use one fixed style tuned for 9:16 short-form video: short chunks of 2-4 words, at most two lines, lower third of the frame, white text with an outline, and the currently spoken word highlighted with a color change and a small scale pop.
-- Style values (font, size, colors, case, vertical position, words per chunk) are configurable through an optional style file, with built-in defaults.
+- Captions use one fixed style tuned for 9:16 short-form video: short chunks of 2-4 words, at most two lines, lower third of the frame, white text with an outline, and the currently spoken word highlighted with a color change (an optional scale pop is available through the style file).
+- Style values (font, size, colors, word spacing, case, vertical position, words per chunk) are configurable through an optional style file, with built-in defaults.
 - The intermediate subtitle file can be kept, edited by hand, and re-rendered without re-running recognition.
 - English only. No network access needed after the recognition model has been downloaded once.
 

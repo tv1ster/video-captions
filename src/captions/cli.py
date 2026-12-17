@@ -10,6 +10,8 @@ from .style import load_style
 from .subs import build_ass, play_res
 
 LOW_MATCH = 0.5
+# video players auto-load subtitle files next to a video whose name contains the video's name
+KEPT_SUBS_DIR = "captions-edit"
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -23,7 +25,7 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--force", action="store_true", help="overwrite the output file if it exists")
     p.add_argument("--style", type=Path, help="TOML file overriding caption style values")
     p.add_argument("--model", default=recognize.DEFAULT_MODEL, help=f"recognition model (default: {recognize.DEFAULT_MODEL})")
-    p.add_argument("--keep-subs", action="store_true", help="also write the generated .ass subtitle file next to the output")
+    p.add_argument("--keep-subs", action="store_true", help=f"also write the generated .ass subtitle file to {KEPT_SUBS_DIR}/ next to the output")
     p.add_argument("--subs", type=Path, help="burn this .ass file instead of a script (no recognition)")
     return p
 
@@ -90,10 +92,11 @@ def run(args: argparse.Namespace) -> None:
             _warn(f"only {match_rate:.0%} of script words matched the speech; the script may not belong to this video")
 
         play_x, _ = play_res(info.width, info.height)
-        chunks = chunk_words(alignment.words, style, TextMeasure(style), style.safe_width * play_x, info.duration)
-        subs = build_ass(chunks, style, play_x)
+        measure = TextMeasure(style)
+        chunks = chunk_words(alignment.words, style, measure, style.safe_width * play_x, info.duration)
+        subs = build_ass(chunks, style, play_x, measure)
         if args.keep_subs:
-            subs_path = output.with_suffix(".ass")
+            subs_path = output.parent / KEPT_SUBS_DIR / f"{output.stem}.ass"
             subs_path.parent.mkdir(parents=True, exist_ok=True)
             subs_path.write_text(subs, encoding="utf-8")
             _stage(f"Subtitles written to {subs_path}")

@@ -32,6 +32,7 @@ def test_invalid_color(tmp_path, value):
         ("font_size = 5", "font_size"),
         ("font_size = 80.5", "font_size"),
         ("max_words = 0", "max_words"),
+        ("word_spacing = -5", "word_spacing"),
         ("position = 1.2", "position"),
         ("highlight_scale = true", "highlight_scale"),
         ('case = "title"', "case"),

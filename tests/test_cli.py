@@ -56,7 +56,8 @@ def test_explicit_output_and_keep_subs(clip, script, fake_recognizer, tmp_path):
     out = tmp_path / "out" / "final.mp4"
     assert cli.main([str(clip), str(script), "-o", str(out), "--keep-subs"]) == 0
     assert out.is_file()
-    assert "Hello" in (tmp_path / "out" / "final.ass").read_text(encoding="utf-8")
+    assert "Hello" in (tmp_path / "out" / "captions-edit" / "final.ass").read_text(encoding="utf-8")
+    assert not list((tmp_path / "out").glob("*.ass"))
 
 
 def test_refuses_to_overwrite(clip_with_audio, script, no_recognition, tmp_path, capsys):
@@ -77,7 +78,7 @@ def test_style_typo_fails_before_recognition(clip_with_audio, script, no_recogni
 @needs_ffmpeg
 def test_subs_path_skips_recognition(clip, script, fake_recognizer, monkeypatch):
     assert cli.main([str(clip), str(script), "--keep-subs"]) == 0
-    subs = clip.parent / "clip.captioned.ass"
+    subs = clip.parent / "captions-edit" / "clip.captioned.ass"
     subs.write_text(subs.read_text(encoding="utf-8").replace("Hello", "Howdy"), encoding="utf-8")
     rendered = []
     monkeypatch.setattr("captions.recognize.recognize", lambda *a: pytest.fail("recognition ran"))

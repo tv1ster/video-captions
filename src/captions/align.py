@@ -10,6 +10,7 @@ _APOSTROPHES = re.compile(r"['\u2019\u2018`]")
 _THOUSANDS = re.compile(r"(?<=\d),(?=\d{3})")
 _ORDINAL = re.compile(r"(\d+)(st|nd|rd|th)\b")
 _NUMBER = re.compile(r"\d+")
+_SENTENCE_END = re.compile(r"[.!?\u2026][" + re.escape("'\"\u2019\u201d)]") + r"]*$")
 
 
 @dataclass(frozen=True)
@@ -36,6 +37,10 @@ def normalize(text: str) -> str:
     text = _ORDINAL.sub(lambda m: " " + num2words(int(m[1]), to="ordinal") + " ", text)
     text = _NUMBER.sub(lambda m: " " + num2words(int(m[0])) + " ", text)
     return "".join(c for c in text if c.isalpha())
+
+
+def ends_sentence(token: str) -> bool:
+    return bool(_SENTENCE_END.search(token))
 
 
 def tokenize(script: str) -> list[str]:

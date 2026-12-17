@@ -69,17 +69,17 @@ def test_long_words_are_split_to_fit_two_lines():
 
 
 def test_two_lines_used_before_splitting():
-    style = Style(outline_width=0, highlight_scale=100)
+    style = Style(outline_width=0, word_spacing=0)
     # "aaaa bbbb cccc" is 140 wide; fits only as two lines in 100
     assert fit_lines(["aaaa", "bbbb", "cccc"], char_measure, style, 100) == [1, 2]
     assert fit_lines(["aaaa", "bbbb", "cccc"], char_measure, style, 200) == [3]
 
 
-def test_fit_accounts_for_highlight_scale_and_outline():
-    plain = Style(outline_width=0, highlight_scale=100)
+def test_fit_accounts_for_highlight_scale_word_spacing_and_outline():
+    plain = Style(outline_width=0, word_spacing=0)
     assert fit_lines(["aaaaa", "bbbbb"], char_measure, plain, 110) == [2]
-    scaled = Style(outline_width=0, highlight_scale=120)
-    assert fit_lines(["aaaaa", "bbbbb"], char_measure, scaled, 110) == [1, 1]
+    for wider in (Style(outline_width=0, word_spacing=0, highlight_scale=120), Style(outline_width=0, word_spacing=10), Style(word_spacing=0)):
+        assert fit_lines(["aaaaa", "bbbbb"], char_measure, wider, 110) == [1, 1]
 
 
 def test_uppercase_changes_measured_width():

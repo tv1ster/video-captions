@@ -6,13 +6,12 @@ from pathlib import Path
 
 from PIL import ImageFont
 
-from .align import Word
+from .align import Word, ends_sentence
 from .style import Style
 
 PAUSE = 0.4
 LINGER = 0.5
 _CLOSERS = re.escape("'\"\u2019\u201d)]")
-_SENTENCE_END = re.compile(rf"[.!?\u2026][{_CLOSERS}]*$")
 _SOFT_END = re.compile(rf"[,;:\u2014\u2013-][{_CLOSERS}]*$")
 
 Measure = Callable[[str], float]
@@ -59,9 +58,22 @@ class TextMeasure:
         return width
 
 
+def line_layout(texts: list[str], measure: Measure, style: Style) -> tuple[float, list[float]]:
+    """Width of one line of words and each word's center measured from the line's left edge."""
+    gap = measure(" ") + style.word_spacing
+    centers = []
+    x = 0.0
+    for text in texts:
+        width = measure(text)
+        centers.append(x + width / 2)
+        x += width + gap
+    return x - gap, centers
+
+
 def _line_width(texts: list[str], measure: Measure, style: Style) -> float:
     grow = (style.highlight_scale - 100) / 100
-    return measure(" ".join(texts)) + grow * max(measure(t) for t in texts) + 2 * style.outline_width
+    width, _ = line_layout(texts, measure, style)
+    return width + grow * max(measure(t) for t in texts) + 2 * style.outline_width
 
 
 def fit_lines(texts: list[str], measure: Measure, style: Style, max_width: float) -> list[int] | None:
@@ -80,7 +92,7 @@ def chunk_words(words: list[Word], style: Style, measure: Measure, max_width: fl
     groups: list[tuple[list[Word], list[int]]] = []
     start = 0
     for i, w in enumerate(words):
-        if _SENTENCE_END.search(w.text) or i == len(words) - 1:
+        if ends_sentence(w.text) or i == len(words) - 1:
             groups.extend(_split_sentence(words[start : i + 1], style, measure, max_width))
             start = i + 1
 

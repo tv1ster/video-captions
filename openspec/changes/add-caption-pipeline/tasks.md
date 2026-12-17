@@ -24,7 +24,7 @@
 
 - [x] 5.1 Implement `chunk.py`: max-words limit, sentence-end breaks, comma/pause (>= 0.4 s) preference, two-line fit in the safe area using Pillow measurement at highlight scale, splitting chunks that don't fit; verify with unit tests for the sentence-boundary, long-run, and long-words scenarios
 - [x] 5.2 Implement chunk visibility timing (show at first word, hide at next chunk or 0.5 s after last word, never overlapping); verify with a unit test for the pause-between-sentences scenario
-- [x] 5.3 Implement `subs.py`: ASS header with PlayRes from video aspect, style line, one Dialogue event per word with highlight color, scale, and pop transform, explicit `\N` breaks, case transform; verify with unit tests asserting event times and active-word override placement, and a manual check that the file opens in a subtitle viewer
+- [x] 5.3 Implement `subs.py`: ASS header with PlayRes from video aspect, style line, each word positioned on its own (`\an5\pos` from measured layout) with the active word on a layer above in highlight color (scale pop only when configured), case transform; verify with unit tests asserting event times, active-word placement, and that no word's position changes while the highlight moves, and a manual check that the file opens in a subtitle viewer
 
 ## 6. Rendering
 
@@ -37,5 +37,5 @@
 
 ## 8. End-to-end check
 
-- [ ] 8.1 Caption a real 9:16 English clip with its script using defaults; verify visually that captions sit in the lower third, the highlight follows speech, script spelling is preserved, and the reported match rate is above 90%
-- [ ] 8.2 Re-run the same clip with a style file (green highlight, uppercase) and with `--model small.en`; verify the style changes appear and the output still syncs
+- [x] 8.1 Caption a real 9:16 English clip with its script using defaults; verify visually that captions sit in the lower third, the highlight follows speech, script spelling is preserved, and the reported match rate is above 90%
+- [x] 8.2 Re-run the same clip with a style file (green highlight, uppercase) and with `--model small.en`; verify the style changes appear and the output still syncs

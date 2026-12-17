@@ -1,15 +1,35 @@
 import re
 
+import pytest
+
 from captions.align import Word
 from captions.chunk import Chunk
 from captions.style import Style
 from captions.subs import ass_time, build_ass, font_name, play_res
 
-DIALOGUE = re.compile(r"Dialogue: 0,([^,]+),([^,]+),Caption,,0,0,0,,(.*)")
+DIALOGUE = re.compile(r"Dialogue: (\d),([^,]+),([^,]+),Caption,,0,0,0,,\{\\an5\\pos\(([\d.]+),([\d.]+)\)([^}]*)\}(.*)")
+HL = r"\c&H00E0FF&"
+
+
+def seconds(t):
+    h, m, s = t.split(":")
+    return int(h) * 3600 + int(m) * 60 + float(s)
 
 
 def events(ass):
-    return [m.groups() for m in DIALOGUE.finditer(ass)]
+    return [
+        {"layer": int(m[1]), "start": seconds(m[2]), "end": seconds(m[3]),
+         "pos": (float(m[4]), float(m[5])), "tags": m[6], "text": m[7]}
+        for m in DIALOGUE.finditer(ass)
+    ]  # fmt: skip
+
+
+def visible(evs, t):
+    return [e for e in evs if e["start"] <= t < e["end"]]
+
+
+def char_measure(text):
+    return 10.0 * len(text)
 
 
 def chunk(*words, lines=None, end):
@@ -27,36 +47,56 @@ def test_play_res_keeps_height_and_aspect():
 
 
 def test_header_and_style_line():
-    ass = build_ass([TODAY], Style(), 1080)
+    ass = build_ass([TODAY], Style(), 1080, char_measure)
     assert "PlayResX: 1080\nPlayResY: 1920\nWrapStyle: 2" in ass
-    assert "Style: Caption,Montserrat ExtraBold,84,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000," in ass
+    assert "Style: Caption,Montserrat ExtraBold,92,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000," in ass
     assert ",1,7,3,5,0,0,0,1" in ass
 
 
-def test_one_event_per_word_back_to_back():
-    times = [(s, e) for s, e, _ in events(build_ass([TODAY], Style(), 1080))]
-    assert times == [("0:00:01.00", "0:00:01.50"), ("0:00:01.50", "0:00:01.90"), ("0:00:01.90", "0:00:02.80")]
+@pytest.mark.parametrize("t, active", [(1.2, "today"), (1.45, "today"), (1.6, "we're"), (1.85, "we're"), (2.5, "going")])
+def test_every_word_drawn_once_with_one_highlight(t, active):
+    shown = visible(events(build_ass([TODAY], Style(), 1080, char_measure)), t)
+    assert sorted(e["text"] for e in shown) == ["going", "today", "we're"]
+    (top,) = [e for e in shown if e["layer"] == 1]
+    assert top["text"] == active
+    assert top["tags"] == HL
+    assert all(e["tags"] == "" for e in shown if e["layer"] == 0)
 
 
-def test_active_word_override_placement():
-    texts = [t for _, _, t in events(build_ass([TODAY], Style(), 1080))]
-    hl = r"{\c&H00E0FF&\fscx100\fscy100\t(0,80,\fscx112\fscy112)}"
-    pos = r"{\an5\pos(540,1344)}"
-    assert texts[1] == pos + "today " + hl + r"we're{\r} going"
-    assert texts[0] == pos + hl + r"today{\r} we're going"
-    assert texts[2].endswith(hl + r"going{\r}")
+def test_highlight_never_moves_any_word():
+    evs = events(build_ass([TODAY], Style(), 1080, char_measure))
+    positions = {}
+    for e in evs:
+        positions.setdefault(e["text"], set()).add(e["pos"])
+    # three 50-wide words with 10 (space) + 10 (word_spacing) between them: 190 wide, centred on x=540
+    assert positions == {"today": {(470.0, 1344.0)}, "we're": {(540.0, 1344.0)}, "going": {(610.0, 1344.0)}}
 
 
-def test_explicit_line_break_and_case_transform():
+def test_scale_pop_only_when_configured():
+    evs = events(build_ass([TODAY], Style(highlight_scale=112), 1080, char_measure))
+    assert {e["tags"] for e in evs if e["layer"] == 1} == {HL + r"\fscx100\fscy100\t(0,80,\fscx112\fscy112)"}
+
+
+def test_highlight_follows_word_starts_and_chunk_end():
+    tops = [(e["start"], e["end"], e["text"]) for e in events(build_ass([TODAY], Style(), 1080, char_measure)) if e["layer"] == 1]
+    assert tops == [(1.0, 1.5, "today"), (1.5, 1.9, "we're"), (1.9, 2.8, "going")]
+
+
+def test_nothing_visible_outside_chunk():
+    evs = events(build_ass([TODAY], Style(), 1080, char_measure))
+    assert visible(evs, 0.99) == [] and visible(evs, 2.8) == []
+
+
+def test_two_lines_and_case_transform():
     two = chunk(("one", 0.0, 0.2), ("two", 0.2, 0.4), ("three", 0.4, 0.6), lines=[1, 2], end=1.0)
-    (_, _, text), *_ = events(build_ass([two], Style(case="upper", highlight_scale=100), 1080))
-    assert text.endswith(r"{\c&H00E0FF&}ONE{\r}\NTWO THREE")
+    evs = events(build_ass([two], Style(case="upper"), 1080, char_measure))
+    pos = {e["text"]: e["pos"] for e in evs}
+    assert pos == {"ONE": (540.0, 1298.0), "TWO": (505.0, 1390.0), "THREE": (565.0, 1390.0)}
 
 
 def test_braces_and_backslashes_cannot_inject_tags():
     odd = chunk(("{\\b1}hi", 0.0, 0.5), end=1.0)
-    (_, _, text), = events(build_ass([odd], Style(), 1080))
-    assert "{\\b1}" not in text
+    assert "{\\b1}" not in build_ass([odd], Style(), 1080, char_measure)
 
 
 def test_ass_time_rounds_to_centiseconds():

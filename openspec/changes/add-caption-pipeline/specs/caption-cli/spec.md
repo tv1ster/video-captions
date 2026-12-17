@@ -32,7 +32,7 @@ The script SHALL be read as UTF-8 plain text. Line breaks and blank lines SHALL 
 - **THEN** the captions are the same as if the sentence were on one line
 
 ### Requirement: Optional style file
-The tool SHALL accept `--style <file>` pointing to a TOML file whose keys override individual default style values (font, font size, base color, highlight color, highlight scale, outline width, case, vertical position, maximum words per chunk). Unknown keys or invalid values SHALL cause an error naming the key before any processing starts.
+The tool SHALL accept `--style <file>` pointing to a TOML file whose keys override individual default style values (font, font size, base color, highlight color, highlight scale, outline width, word spacing, case, vertical position, maximum words per chunk, safe width). Unknown keys or invalid values SHALL cause an error naming the key before any processing starts.
 
 #### Scenario: Partial override
 - **WHEN** the style file sets only the highlight color to green
@@ -43,10 +43,14 @@ The tool SHALL accept `--style <file>` pointing to a TOML file whose keys overri
 - **THEN** the tool exits with an error naming `higlight_color` before running recognition
 
 ### Requirement: Keep and re-render the subtitle file
-With `--keep-subs`, the tool SHALL also write the generated subtitle file next to the output video. With `--subs <file>` in place of a script, the tool SHALL burn that subtitle file into the video without running recognition, so hand edits to text or timing are respected.
+With `--keep-subs`, the tool SHALL also write the generated subtitle file into a `captions-edit` folder next to the output video, so video players don't load it automatically as an extra subtitle track on top of the burned-in captions. With `--subs <file>` in place of a script, the tool SHALL burn that subtitle file into the video without running recognition, so hand edits to text or timing are respected.
+
+#### Scenario: Kept subtitles are not picked up by players
+- **WHEN** the user runs `captions clip.mp4 script.txt --keep-subs`
+- **THEN** the subtitle file is written as `captions-edit/clip.captioned.ass` and no subtitle file is written next to `clip.mp4`
 
 #### Scenario: Fix one word by hand
-- **WHEN** the user edits a word in the kept subtitle file and runs `captions clip.mp4 --subs clip.captioned.ass --force`
+- **WHEN** the user edits a word in the kept subtitle file and runs `captions clip.mp4 --subs captions-edit/clip.captioned.ass --force`
 - **THEN** the output video shows the edited word and recognition is not run
 
 ### Requirement: Progress and summary

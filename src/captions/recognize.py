@@ -3,10 +3,61 @@ from collections.abc import Callable
 from pathlib import Path
 
 from . import CaptionError
-from .align import Word
+from .align import Word, ends_sentence, tokenize
 
 DEFAULT_MODEL = "medium.en"
-PROMPT_WORDS = 150
+GLOSSARY_TERMS = 40
+_PUNCTUATION = "\"'.,!?;:()[]{}\u2018\u2019\u201c\u201d\u2026\u2014\u2013-*_"
+
+
+def _bare(token: str) -> str:
+    return token.strip(_PUNCTUATION)
+
+
+def _capitalized(word: str) -> bool:
+    return word[:1].isupper() and word != "I" and word[:2] not in ("I'", "I\u2019")
+
+
+def _odd_spelling(word: str) -> bool:
+    """Mixed case ("CapCut", "GPU") or letters mixed with digits ("PS5")."""
+    has_digit = any(c.isdigit() for c in word)
+    has_alpha = any(c.isalpha() for c in word)
+    return (has_digit and has_alpha) or any(c.isupper() for c in word[1:])
+
+
+def glossary(script: str) -> str:
+    """Names and odd spellings from the script, for Whisper's prompt.
+
+    Never the running text: a prompt holding the spoken words makes Whisper skip them.
+    """
+    tokens = tokenize(script)
+    words = [_bare(t) for t in tokens]
+    starts = [i == 0 or ends_sentence(tokens[i - 1]) for i in range(len(tokens))]
+    mid_sentence_caps = {w for w, start in zip(words, starts) if not start and _capitalized(w)}
+    terms: list[str] = []
+    i = 0
+    while i < len(tokens):
+        word = words[i]
+        if _capitalized(word):
+            j = i
+            while (
+                j + 1 < len(tokens)
+                and not ends_sentence(tokens[j])
+                and not tokens[j].endswith((",", ";"))
+                and _capitalized(words[j + 1])
+            ):
+                j += 1
+            first = i
+            if starts[i] and word not in mid_sentence_caps and not _odd_spelling(word):
+                first = i + 1
+            if first <= j:
+                terms.append(" ".join(words[first : j + 1]))
+            i = j + 1
+        else:
+            if _odd_spelling(word):
+                terms.append(word)
+            i += 1
+    return ", ".join(list(dict.fromkeys(terms))[:GLOSSARY_TERMS])
 
 
 def recognize(
@@ -34,7 +85,7 @@ def recognize(
 
     import ctranslate2
 
-    prompt = " ".join(script.split()[:PROMPT_WORDS])
+    prompt = glossary(script)
     if ctranslate2.get_cuda_device_count() > 0:
         try:
             return _transcribe(WhisperModel(model_dir, device="cuda", compute_type="float16"), video, prompt, progress)

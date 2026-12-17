@@ -18,7 +18,7 @@ The system SHALL group consecutive words into chunks of between 1 and the config
 - **THEN** no chunk contains more than 4 words
 
 ### Requirement: Chunks fit the frame
-Each chunk SHALL be displayed on at most two lines and SHALL stay within the horizontal safe area (default 85% of frame width). A chunk that would not fit SHALL be split into smaller chunks.
+Each chunk SHALL be displayed on at most two lines and SHALL stay within the horizontal safe area (default 70% of frame width). A chunk that would not fit SHALL be split into smaller chunks.
 
 #### Scenario: Long words
 - **WHEN** a 4-word chunk at the configured font size is wider than two lines of the safe area
@@ -32,11 +32,19 @@ A chunk SHALL appear at its first word's start time and remain until the next ch
 - **THEN** the first chunk is hidden at 3.5 s and nothing is shown until 5.0 s
 
 ### Requirement: Active word is highlighted
-While a chunk is visible, the word currently being spoken SHALL be drawn in the highlight color (default yellow) and scaled up (default 112%). All other words in the chunk SHALL use the base color (default white). Between words, the most recently spoken word SHALL stay highlighted.
+While a chunk is visible, the word currently being spoken SHALL be drawn in the highlight color (default yellow), optionally scaled up (default 100%, so color only). All other words in the chunk SHALL use the base color (default white). Between words, the most recently spoken word SHALL stay highlighted. Highlighting a word SHALL NOT move or resize any other word of the chunk.
 
 #### Scenario: Highlight moves word by word
 - **WHEN** a chunk "today we're going" is visible and the time is inside "we're"
-- **THEN** "we're" is drawn highlighted and scaled while "today" and "going" are drawn in the base color at normal size
+- **THEN** "we're" is drawn in the highlight color while "today" and "going" are drawn in the base color
+
+#### Scenario: Highlighted word never covers a neighbor
+- **WHEN** the default style is used
+- **THEN** the highlighted word keeps its normal size, so it never overlaps the words next to it
+
+#### Scenario: Neighbors stay still
+- **WHEN** the highlight moves from one word of a visible chunk to the next
+- **THEN** every word of the chunk stays at the same position, and only the highlighted word changes color and size
 
 ### Requirement: Fixed 9:16 layout
 Captions SHALL be laid out for a 9:16 frame, horizontally centered, with their vertical center at the configured position (default 70% of frame height from the top). The layout SHALL scale with the video's resolution so it looks the same at 720x1280 and 1080x1920.

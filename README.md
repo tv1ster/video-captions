@@ -2,6 +2,23 @@
 
 Burns word-synced captions into a finished 9:16 video using the script you already have. Speech recognition runs locally and only supplies timing, so the captions show your script's exact spelling. The word being spoken is highlighted.
 
+## Quickstart
+
+Put the video and its script in `temp/` (ignored by git), then from the repository root:
+
+```powershell
+.venv\Scripts\activate
+captions temp\video.mp4 temp\script.txt
+```
+
+This writes `temp\video.captioned.mp4`; the input video is never changed. Add `--force` to re-run over an existing output. The script must be plain text: Markdown markers such as `**bold**` would show up in the captions.
+
+With a custom look, here the green, uppercase example in `examples\style.toml`:
+
+```powershell
+captions temp\video.mp4 temp\script.txt --style examples\style.toml -o temp\video.styled.mp4
+```
+
 ## Setup
 
 Requirements:
@@ -42,15 +59,16 @@ Every key is optional; missing keys keep their defaults. Sizes are in pixels of 
 
 ```toml
 # font = "fonts/MyFont-Bold.ttf"  # .ttf or .otf, relative to this file; default: bundled Montserrat ExtraBold
-font_size = 84                  # 10-400
+font_size = 92                  # 10-400
 base_color = "#FFFFFF"          # color of the other words
 highlight_color = "#FFE000"     # color of the spoken word
-highlight_scale = 112           # spoken word size in percent, 100-200; 100 turns the pop off
+highlight_scale = 100           # spoken word size in percent, 100-200; above 100 adds a pop that can overlap neighbors
 outline_width = 7.0             # black outline, 0-30
+word_spacing = 10.0             # extra space between words, 0-100
 case = "original"               # original, upper or lower
 position = 0.70                 # vertical center of the captions, as a fraction of frame height from the top
 max_words = 4                   # most words shown at once, 1-10
-safe_width = 0.85               # widest a line may get, as a fraction of frame width
+safe_width = 0.70               # widest a line may get, as a fraction of frame width; longer chunks wrap to two lines
 ```
 
 An unknown key or invalid value stops the run before any processing, with an error naming the key.
@@ -61,8 +79,10 @@ Keep the generated subtitle file, edit it, and burn it again without re-running 
 
 ```powershell
 captions clip.mp4 script.txt --keep-subs
-# edit clip.captioned.ass in a text editor or a subtitle editor such as Aegisub
-captions clip.mp4 --subs clip.captioned.ass --force
+# edit captions-edit\clip.captioned.ass in a text editor or a subtitle editor such as Aegisub
+captions clip.mp4 --subs captions-edit\clip.captioned.ass --force
 ```
 
-The `.ass` file has one line per word: each line repeats the whole caption chunk with the spoken word highlighted, so a wording fix has to be made on every line of that chunk. Pass the same `--style` when re-rendering with a custom font.
+The subtitle file goes into a `captions-edit` folder because video players automatically show a subtitle file that sits next to a video with a matching name, which would draw the captions a second time on top of the burned-in ones.
+
+Every word is placed on its own, so a word appears on up to three lines of the file: before, while, and after it is spoken (the highlighted one is on layer 1). A spelling fix has to be made on each of them. Positions are computed for the original text, so a fix that changes a word's length can leave uneven spacing; for anything bigger, correct the script and re-run. Pass the same `--style` when re-rendering with a custom font.
